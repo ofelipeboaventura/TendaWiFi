@@ -17,6 +17,7 @@ describe('Feature validation and preparation',()=>{
     const provider=new Provider(),service=new FeatureService(provider);provider.writeModules=async payload=>{provider.writes.push(payload);return {errCode:100};};
     const p=await preview(service,'led',{'ledCfg.ledType':'disabled'});await expect(service.apply(p.id)).resolves.toMatchObject({reconnect:true});expect(provider.writes).toHaveLength(1);
   });
+  it('marks network-disconnecting writes unconfirmed until the refreshed values are inspected',async()=>{const provider=new Provider(),service=new FeatureService(provider),p=await preview(service,'wifi',{'wifiBasicCfg.wifiSSID':'Casa alterada'});await expect(service.apply(p.id)).resolves.toMatchObject({reconnect:true,uncertain:true,message:expect.stringContaining('não confirmou')});expect(provider.writes).toHaveLength(1);});
   it('derives guest security from the existing password and never sends the virtual UI flag',async()=>{
     const provider=new Provider(),service=new FeatureService(provider);const guest=provider.data.wifiGuest as Record<string,unknown>;delete guest.guestSecurityMode;guest.guestEn=true;
     const snapshot=await service.read('guest');expect(snapshot.values['wifiGuest.guestSecurityMode']).toBe(true);

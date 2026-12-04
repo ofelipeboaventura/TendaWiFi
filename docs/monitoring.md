@@ -1,4 +1,12 @@
-# Monitoramento — versão 0.5.0
+# Monitoramento — versão 0.5.4
+
+## Correções 0.5.4 — histórico e confirmação
+
+A cobertura agora é calculada por tempo observado, em vez de presumir uma amostra por segundo. O armazenamento mantém as lacunas mesmo quando elas começam e terminam no mesmo minuto, reduz pontos preservando extremos e limita o inventário a 4096 dispositivos por roteador/24 meses sem observação. O worker mantém margem abaixo de 512 MiB e suspende gravações históricas ao atingir o limite, sem bloquear os valores ao vivo.
+
+Em **Preferências de monitoramento**, **Apagar histórico deste roteador** abre confirmação do Windows e remove apenas dados históricos vinculados ao roteador conectado; preferências e demais roteadores são preservados. Alterações de configuração que podem interromper a rede ficam marcadas como não confirmadas até a reconexão e leitura do estado.
+
+Não há nova migração SQLite e não foi adicionada criptografia ao banco local. Campos de histórico são aditivos; a versão anterior pode não interpretar registros escritos pela 0.5.4, então evite downgrade depois de abrir o banco com esta versão.
 
 As versões 0.3.0/0.4.0/0.5.0 ampliam a base abaixo com estimativas identificadas, calendário, inventário, Wi-Fi/Mesh, DNS, relatórios e widgets. A especificação atual de origem dos dados, retenção e segurança está em [observability.md](observability.md). Totais novos não são reconstruídos a partir do histórico anterior.
 

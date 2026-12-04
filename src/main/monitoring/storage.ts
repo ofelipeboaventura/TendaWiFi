@@ -10,6 +10,7 @@ export interface MonitorStore {
   observation?(profile:string,query:ObservationQuery,at?:number):Promise<ObservationReport>; device?(profile:string,query:ObservationQuery&{deviceMac:string},at?:number):Promise<DeviceReport>;
   settings(profile: string): Promise<MonitorSettings>; saveSettings(profile: string, value: MonitorSettings): Promise<void>;
   append(profile: string, value: StoredSample): Promise<StorageHealth>; event(profile: string, value: MonitorEvent): Promise<void>;
+  clearHistory?(profile:string):Promise<StorageHealth>;
   probes?(profile: string, values: import('../../shared/monitoring').ProbeSample[]): Promise<void>;
   history(profile: string, value: MonitorQuery, at?: number): Promise<MonitoringHistory>; close(): Promise<void>;
 }
@@ -32,6 +33,7 @@ export class WorkerStore implements MonitorStore {
   saveSettings(profile: string, value: MonitorSettings) { return this.call<void>('saveSettings', [profile, value]); }
   append(profile: string, value: StoredSample) { return this.call<StorageHealth>('append', [profile, value]); }
   event(profile: string, value: MonitorEvent) { return this.call<void>('event', [profile, value]); }
+  clearHistory(profile:string){return this.call<StorageHealth>('clearHistory',[profile]);}
   probes(profile: string, values: import('../../shared/monitoring').ProbeSample[]) { return this.call<void>('probes', [profile, values]); }
   history(profile: string, value: MonitorQuery, at?: number) { return this.call<MonitoringHistory>('history', [profile, value, at]); }
   intelligence(profile:string,query:ObservationQuery,at?:number){return this.call<import('../../shared/observability').IntelligenceReport>('intelligence',[profile,query,at]);}

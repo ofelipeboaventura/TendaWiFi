@@ -1,5 +1,17 @@
 # Central de monitoramento
 
+## Integridade do histórico — 0.5.4
+
+Cobertura de tráfego passa a ser a duração observada entre leituras válidas, respeitando o intervalo configurado de 1/2/3/5 segundos. Pausa, suspensão, falha, reinicialização e lacunas interrompem o segmento; estimativas de volume continuam usando apenas intervalos válidos. Amostras antigas sem duração de cobertura confirmável continuam disponíveis no gráfico, mas não recebem cobertura reconstruída.
+
+Agregados por minuto guardam marcadores de segmento somente quando há interrupções dentro do mesmo minuto. Consultas longas preservam as quebras e reduzem pontos por extremos cronológicos. O formato JSON existente aceita os campos adicionais sem alterar tabelas ou `user_version`; depois de atualizar, use a versão atual para evitar incompatibilidade de downgrade.
+
+O inventário remove dispositivos sem observação por mais de 24 meses e mantém no máximo 4096 registros por roteador. O worker reserva margem antes do teto de 512 MiB; ao atingi-lo, interrompe novas gravações históricas, mantém a coleta ao vivo e sinaliza o estado no aplicativo. Detalhes antigos são removidos antes dos agregados de maior duração.
+
+A limpeza do histórico exige confirmação em diálogo nativo. O backend seleciona o perfil autenticado atual e apaga métricas, consumo, inventário, eventos e relatórios daquele roteador. Preferências locais e dados de outros roteadores permanecem.
+
+Operações de configuração que podem desconectar a rede são apresentadas como não confirmadas até a leitura posterior. Se o roteador voltar, a tela consulta novamente os valores; se ficar indisponível, a interface orienta a reconexão e não afirma que a mudança foi aplicada.
+
 ## Visualização Wi-Fi/Mesh — 0.5.2
 
 A aba reúne resumo, rádios, tabela comparativa dos nós, detalhes expansíveis e histórico de hoje. As somas usam clientes online, com MAC única e nó conhecido; roaming ambíguo e associações desconhecidas aparecem separadamente. A taxa negociada permanece distinta do tráfego; RSSI é bruto, inclusive o valor zero. A qualidade do controlador e de conexões Ethernet não é apresentada como uma medição de backhaul.

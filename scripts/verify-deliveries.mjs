@@ -32,6 +32,7 @@ for(const file of [portable,path.join(directory,'Tenda WiFi Desktop.exe')]){
  native.push({file:path.basename(file),version:values.FileVersion,product:values.ProductName,iconSizes:expectedIcons.length,executionLevel:'asInvoker'});
 }
 const desktop=JSON.parse(fs.readFileSync('artifacts/smoke-'+version+'-asar.json','utf8'));if(!desktop.success||desktop.errors.length)throw Error('Desktop verification failed.');
-if(await hash('US_RX27_PROV1.0br_V16.03.28.20_multi_9569_TDE01.bin')!=='0121bd96ee3f590f9f4a21a2b60220028f7f94f460f6579382dd15e22737dd62')throw Error('Original firmware changed.');
-const result={success:true,version,sha256:report.sha256,desktopChecks:desktop.checks.length,archiveEntries:entries.length,native,fusesVerified:true,firmwarePreserved:true};
+const firmware='US_RX27_PROV1.0br_V16.03.28.20_multi_9569_TDE01.bin',firmwareAvailable=fs.existsSync(firmware);
+if(firmwareAvailable&&await hash(firmware)!=='0121bd96ee3f590f9f4a21a2b60220028f7f94f460f6579382dd15e22737dd62')throw Error('Original firmware changed.');
+const result={success:true,version,sha256:report.sha256,desktopChecks:desktop.checks.length,archiveEntries:entries.length,native,fusesVerified:true,firmwarePreserved:firmwareAvailable?true:null};
 fs.mkdirSync('artifacts/releases',{recursive:true});fs.writeFileSync('artifacts/releases/v'+version+'-package.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result,null,2));

@@ -1,5 +1,12 @@
 # Validação das versões
 
+## Cobertura, retenção e confirmação de escrita 0.5.4 — local, 04/12/2026
+
+- **277 testes aprovados e 1 ignorado em 16 arquivos**; TypeScript e build de produção aprovados. Foram adicionados cenários para duração coberta pelas amostras, lacunas dentro do mesmo minuto, limpeza do histórico limitada ao roteador conectado, reinício de época e confirmação explícita de alterações que podem desconectar a rede.
+- **33 verificações desktop aprovadas contra o ASAR empacotado**, sem erros. Incluem isolamento do renderer, fluxo incremental dos gráficos, recursos do coletor/SQLite, exportações, inventário, Wi-Fi/Mesh, widgets, bandeja, permissões, reinicialização Mesh em demonstração e foco/teclado.
+- O portátil x64 foi montado usando a distribuição Electron 45 já instalada no workspace, sem download externo. Ícones, versão PE 0.5.4, manifesto `asInvoker`, fuses e arquivos do ASAR conferidos. SHA-256: `12cc4a1d39a984b244cb18420bacad87259bbcd7c4aefba6be6c6c38e44e9637` (110.688.007 bytes). Release local; sem commit, tag, push ou publicação no GitHub.
+- O `.bin` original não está presente no workspace desta execução; a verificação do seu hash ficou indisponível. O firmware não foi incluído nem alterado pelo empacotamento. Nenhuma operação de escrita foi enviada ao roteador nesta validação.
+
 ## Reinicialização individual 0.5.3 — local, 29/10/2026
 
 - **273 testes em 16 arquivos aprovados**, com TypeScript e build de produção. Novos cenários conferem um único payload por satélite, comando exclusivo do principal, identidade obtida mesmo com IP ausente no modal, MAC/IP/SN inválidos, resposta de outro nó, mudança de MAC/IP/papel, destino removido/offline, cancelamento, expiração, sessão trocada, confirmação concorrente e ausência de repetição após timeout. A revisão do principal sem `nodeId` explícito também fica vinculada ao principal resolvido naquele momento.

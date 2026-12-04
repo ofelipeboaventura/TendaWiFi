@@ -1,7 +1,7 @@
 import { version as appVersion } from '../../package.json';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Activity, ArrowDown, ArrowRight, ArrowUp, Bell, Check, ChevronRight, CircleAlert, CircleCheck, Clock3, Globe2, LayoutDashboard, LogOut, Menu, Network, Router, Settings2, ShieldCheck, Signal, SlidersHorizontal, Users, Wifi, Wrench, X } from 'lucide-react';
-import type { ChangePreview, ClientDevice, ConnectionStatus, FeatureDefinition, MeshNode, Overview, Result } from '../shared/types';
+import type { ApplyResult, ChangePreview, ClientDevice, ConnectionStatus, FeatureDefinition, MeshNode, Overview, Result } from '../shared/types';
 import { Badge, CardTitle, Modal, Spinner, StatusDot, Topology, TrafficChart, WifiMark, formatDuration, formatRate } from './components';
 import { FeatureGroup, type Request } from './FeatureEditor';
 import { ClientEditor, ClientTable, ClientsPage } from './Clients';
@@ -57,7 +57,30 @@ export function App() {
   const disconnect = useCallback(async () => { try { await request(window.tenda.disconnect()); setConnection(null); setOverview(null); setClients([]); setNodes([]); setHistory([]); setFeatures([]); setPreview(null); setOffline(false); } catch { /* Safe response is displayed. */ } }, [request]);
   const showPreview = useCallback((value: ChangePreview) => setPreview(value), []);
   const closePreview = useCallback(() => { if (applying || !preview) return; const id = preview.id; setPreview(null); void window.tenda.cancelChange({ id }).catch(() => undefined); }, [applying, preview]);
-  const apply = useCallback(async () => { if (!preview || applying) return; setApplying(true); try { const result = await request(window.tenda.applyChange({ id: preview.id })); setPreview(null); setReloadKey(key => key + 1); notify(result.message, result.uncertain ? 'info' : 'success'); if (result.reconnect) { const current = await request(window.tenda.connection()); if (!current.connected) { setConnection(null); setOverview(null); setClients([]); setNodes([]); setHistory([]); } else setConnection(current); } else { await refreshRef.current?.(); } } catch { setPreview(null); setReloadKey(key => key + 1); /* Every apply attempt consumes its review; never retry the same write. */ } finally { setApplying(false); } }, [applying, preview, request, notify]);
+  const apply = useCallback(async () => {
+    if (!preview || applying) return;
+    setApplying(true);
+    let result: ApplyResult;
+    try {
+      result = await request(window.tenda.applyChange({ id: preview.id }));
+    } catch {
+      setPreview(null); setReloadKey(key => key + 1);
+      notify('A operação não foi confirmada. Atualize as configurações do roteador antes de tentar novamente.', 'info');
+      setApplying(false); return;
+    }
+    setPreview(null); setReloadKey(key => key + 1);
+    if (result.reconnect) {
+      let current: ConnectionStatus;
+      try { current = await request(window.tenda.connection()); }
+      catch { setConnection(null); setOverview(null); setClients([]); setNodes([]); setHistory([]); notify('A rede ainda não respondeu após a alteração. Reconecte e confira o estado antes de tentar novamente.', 'info'); setApplying(false); return; }
+      if (!current.connected) { setConnection(null); setOverview(null); setClients([]); setNodes([]); setHistory([]); notify('A rede ainda não respondeu após a alteração. Reconecte e confira o estado antes de tentar novamente.', 'info'); setApplying(false); return; }
+      setConnection(current);
+    }
+    try { await refreshRef.current?.(); }
+    catch { notify('O roteador voltou a responder, mas a leitura atualizada falhou. Confira os valores antes de repetir.', 'info'); setApplying(false); return; }
+    notify(result.uncertain ? `${result.message} O roteador voltou a responder; confira os valores antes de repetir.` : result.message, result.uncertain ? 'info' : 'success');
+    setApplying(false);
+  }, [applying, preview, request, notify]);
   const closeClient = useCallback(() => setSelectedClient(null), []), closeNode = useCallback(() => setSelectedNode(null), []);
   const selectNode = useCallback((node: MeshNode) => setSelectedNode(node), []);
   const pageInfo = navigation.find(item => item.id === page)!;

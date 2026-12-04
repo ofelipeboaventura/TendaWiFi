@@ -21,7 +21,7 @@ export class MonitoringCollector {
   private generation = 0; private timer?: ReturnType<typeof setTimeout>; private busy = false; private suspended = false; private failures = 0;
   private profile = ''; private store?: MonitorStore; private lastTopology = 0; private lastResources = 0; private lastSample = 0; private lastUptime = 0; private lastNotify = -Infinity; private offlineSince = 0;
   private historyCache = new Map<string, { at: number; value: MonitoringHistory }>();
-  private pendingWrites = 0; private stateRevision = 0;
+  private pendingWrites = 0; private stateRevision = 0; private historyClearing=false;
   private sessionEpoch = 0;
   private chartEpoch = randomUUID(); private chartSequence = 0; private breakNext = true; private breakProbes = true;
   private probeRing: ProbeSample[] = [];
@@ -44,7 +44,7 @@ export class MonitoringCollector {
     this.probeRing = [...this.probeRing, ...rows].filter(p => p.at >= at - 900000).slice(-600);
     this.probes = this.probeRing.filter(p => p.at >= at - 300000);
     this.pendingProbes = [...this.pendingProbes, ...rows].slice(-200);
-    const store=this.store;if(this.profile&&store?.probes&&rows.length)void store.probes(this.profile,rows).catch(()=>{if(this.store===store)this.storageFailure();});
+    const store=this.store;if(!this.historyClearing&&this.profile&&store?.probes&&rows.length)void store.probes(this.profile,rows).catch(()=>{if(this.store===store)this.storageFailure();});
     this.state.quality = qualityMetrics(this.probes, [this.source.host(), '1.1.1.1', '8.8.8.8']);
     this.frame({ probes: rows });
   }
@@ -72,7 +72,7 @@ export class MonitoringCollector {
   }
   private async event(event: MonitorEvent) {
     this.state.recentEvents = [event, ...this.state.recentEvents].slice(0, 100);
-    const store = this.store; if (this.profile && store) void store.event(this.profile, event).catch(() => { if (this.store === store) this.storageFailure(); });
+    const store = this.store; if (!this.historyClearing&&this.profile && store) void store.event(this.profile, event).catch(() => { if (this.store === store) this.storageFailure(); });
     if (event.state === 'opened' && this.state.settings.alerts && !this.state.settings.muted && !this.source.demo() && event.at - this.lastNotify >= 300000) { this.lastNotify = event.at; this.notification(event); }
   }
   private info(message: string, category: MonitorEvent['category'] = 'collector') { return this.event({ id: randomUUID(), at: this.now(), severity: 'info', state: 'info', category, message }); }
@@ -88,9 +88,10 @@ export class MonitoringCollector {
       reading.clients = deduplicateClients(reading.clients); reading.overview.clientCount = reading.clients.filter(d => d.online).length;
       const at = this.now(); if (topology) this.lastTopology = at; if (resources) this.lastResources = at; if(!this.lastRadio||started-this.lastRadio>=30000)this.lastRadio=at;
       if (!this.profile) { this.profile = reading.routerId; try { this.state.settings = await this.store!.settings(this.profile); } catch { this.storageFailure(); } if (generation !== this.generation) return; await this.configureDiagnostics(this.state.settings.resourceDiagnosticsEnabled); try{const previous=await this.store!.observation?.(this.profile,{range:'today'},at);for(const d of previous?.devices??[])this.knownDevices.add(d.mac);}catch{}for(const d of reading.clients)this.knownDevices.add(d.mac); }
-      const breakBefore = this.breakNext || !this.lastSample || at - this.lastSample > trafficGap(this.state.settings.pollIntervalMs) || at <= this.lastSample;
+      let breakBefore = this.breakNext || !this.lastSample || at - this.lastSample > trafficGap(this.state.settings.pollIntervalMs) || at <= this.lastSample;
+      let coveredMs=breakBefore?0:Math.min(Math.max(0,at-this.lastSample),trafficGap(this.state.settings.pollIntervalMs));
       if (this.lastSample && (at - this.lastSample > trafficGap(this.state.settings.pollIntervalMs) || at <= this.lastSample)) { this.counters.clear(); this.volumes.clear(); this.alerts.clear(); await this.info('Lacuna na coleta. O período sem amostras não foi preenchido.'); }
-      if (this.lastUptime && reading.overview.uptime + 2 < this.lastUptime) { this.counters.clear(); this.volumes.clear(); await this.info('Reinicialização ou reinício do contador de atividade detectado.', 'connection'); }
+      if (this.lastUptime && reading.overview.uptime + 2 < this.lastUptime) { breakBefore=true;coveredMs=0;this.counters.clear(); this.volumes.clear(); await this.info('Reinicialização ou reinício do contador de atividade detectado.', 'connection'); }
       const recovered = this.state.status === 'offline'; this.failures = 0; this.lastUptime = reading.overview.uptime; this.lastSample = at;
       this.state = { ...this.state, status: 'collecting', sampledAt: at, overview: reading.overview, clients: reading.clients, nodes: reading.nodes, radios:reading.radios, resources: reading.resources, diagnostic: reading.diagnostic, consumptionSupported: reading.counters.some(c => c.id === 'wan') };
       if (recovered) await this.event({ id: randomUUID(), at, category: 'connection', severity: 'info', state: 'resolved', durationMs: this.offlineSince ? at - this.offlineSince : undefined, message: 'Comunicação com o roteador restabelecida.' });
@@ -108,7 +109,7 @@ export class MonitoringCollector {
       if (diagnosticKey !== this.diagnosticEventKey && ['unavailable','uncertain'].includes(reading.diagnostic?.status ?? '')) await this.info(reading.diagnostic!.message, 'resources');
       this.diagnosticEventKey = diagnosticKey;
       const latestProbe = this.state.quality.find(q => q.target === '1.1.1.1');
-      const point: MonitorPoint = { at, upload: reading.overview.upload, download: reading.overview.download, online: reading.overview.internet, uptime: reading.overview.uptime, cpu: null, memory: null, latency: latestProbe?.lastAt && at - latestProbe.lastAt < 15000 ? latestProbe.lastLatency : null, breakBefore };
+      const point: MonitorPoint = { at, upload: reading.overview.upload, download: reading.overview.download, online: reading.overview.internet, uptime: reading.overview.uptime, cpu: null, memory: null, latency: latestProbe?.lastAt && at - latestProbe.lastAt < 15000 ? latestProbe.lastLatency : null, breakBefore,coveredMs };
       this.breakNext = false;
       this.ring.push({ point, devices: new Map(reading.clients.map(d => [d.mac, { ...point, upload: d.online ? d.upload : 0, download: d.online ? d.download : 0, online: d.online, cpu: null, memory: null, latency: null }])) }); this.ring = this.ring.filter(r => at - r.point.at <= 900000).slice(-901);
       const probes = this.pendingProbes.splice(0); const deltas = this.counters.update(reading.counters, at,trafficGap(this.state.settings.pollIntervalMs)); this.ring[this.ring.length-1].deltas = deltas;
@@ -118,7 +119,8 @@ export class MonitoringCollector {
       const store = this.store!;
       // A historical query or a slow/full disk must never hold up live sampling.
       if (this.pendingWrites >= 8) this.storageFailure();
-      else { this.pendingWrites++; void store.append(this.profile, { reading, at, deltas, probes, breakBefore, volumes, appendKey:{epoch:this.chartEpoch,sequence:this.chartSequence},topologyUpdated:topology }).then(health => { if (this.store === store) this.state.storage = health; }).catch(() => { if (this.store === store) this.storageFailure(); }).finally(() => { if (this.store === store) this.pendingWrites--; }); }
+      else if(this.historyClearing)this.breakNext=true;
+      else { this.pendingWrites++; void store.append(this.profile, { reading, at, deltas, probes, breakBefore, coveredMs, volumes, appendKey:{epoch:this.chartEpoch,sequence:this.chartSequence},topologyUpdated:topology }).then(health => { if (this.store === store) this.state.storage = health; }).catch(() => { if (this.store === store) this.storageFailure(); }).finally(() => { if (this.store === store) this.pendingWrites--; }); }
       if (generation !== this.generation) return;
       const storeForIntelligence=this.store;if(storeForIntelligence?.intelligence&&(!this.lastIntelligence||at-this.lastIntelligence>=60000)){this.lastIntelligence=at;const profile=this.profile;void storeForIntelligence.intelligence(profile,{range:'today'},at).then(result=>{if(this.store===storeForIntelligence&&this.profile===profile&&generation===this.generation)this.state.intelligence=result.baseline;}).catch(()=>undefined);}
       this.state.bottlenecks=this.bottlenecks.observe(this.state,at,trafficGap(this.state.settings.pollIntervalMs));
@@ -164,6 +166,7 @@ export class MonitoringCollector {
     if(generation!==this.sessionEpoch)throw new AppError('AUTH','A sessão mudou durante a consulta.');
     result.storage=this.state.storage; return result;
   }
+  async clearHistory(){this.requireConnection();const store=this.store,clear=store?.clearHistory;if(!this.profile||!store||!clear)throw new AppError('OFFLINE','Aguardando a primeira coleta autenticada.');const identity=this.identity(),profile=this.profile;this.historyClearing=true;try{const health=await clear.call(store,profile);this.assertIdentity(identity);if(this.store!==store)throw new AppError('AUTH','A sessão mudou durante a operação.');this.ring=[];this.probes=[];this.pendingProbes=[];this.probeRing=[];this.resourceRing=[];this.historyCache.clear();this.counters.clear();this.volumes.clear();this.alerts.clear();this.chartEpoch=randomUUID();this.chartSequence=0;this.breakNext=true;this.breakProbes=true;this.knownDevices=new Set(this.state.clients.filter(d=>d.online).map(d=>d.mac));this.state.recentEvents=[];this.state.quality=[];this.state.extraQuality=[];this.state.resources=[];delete this.state.intelligence;delete this.state.bottlenecks;this.state.storage=health;this.frame({});this.publish();return;}finally{this.historyClearing=false;}}
   async intelligence(input:ObservationQuery){const identity=this.identity(),query=observationSchema.parse(input);if(!this.store?.intelligence)throw new AppError('OFFLINE','Historico indisponivel.');const result=await this.store.intelligence(this.profile,query,this.now());this.assertIdentity(identity);return result;}
   async reports(){const identity=this.identity();if(!this.store?.reportsList)throw new AppError('OFFLINE','Historico indisponivel.');const result=await this.store.reportsList(this.profile);this.assertIdentity(identity);return result;}
   async savedReport(id:string){const identity=this.identity();if(!this.store?.reportGet)throw new AppError('OFFLINE','Historico indisponivel.');const result=await this.store.reportGet(this.profile,id);this.assertIdentity(identity);return result;}
