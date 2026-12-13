@@ -1,5 +1,5 @@
 {
-  "latest": "1.1.0",
+  "latest": "1.1.1",
   "platform": "win32-x64",
   "releases": [
     {
@@ -129,6 +129,15 @@
       "directory": "release/1.1.0/publish",
       "bytes": 110762055,
       "sha256": "06b97044035816d0cdbfe3e7f7741f24bdd59b7d8188b1ea7613e42eee155940",
+      "signed": false
+    },
+    {
+      "version": "1.1.1",
+      "file": "TendaWiFi-1.1.1.exe",
+      "asset": "TendaWiFi-1.1.1-win-x64.exe",
+      "directory": "release/1.1.1/publish",
+      "bytes": 110765423,
+      "sha256": "c37cf48d75fb78d3ff75c78ae2adc9503b5deb9052c40cab5b66502744e6a9ff",
       "signed": false
     }
   ]

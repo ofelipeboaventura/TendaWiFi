@@ -1,5 +1,9 @@
 # Validação das versões
 
+## Calendário de incidentes 1.1.1 — 13/12/2026
+
+Foram aprovados 293 testes em 25 arquivos e 46 verificações do aplicativo empacotado em demonstração, sem erros de console. Um teste de firmware foi ignorado. O calendário foi conferido com intervalos consecutivos, virada de mês, ano bissexto e abertura do detalhe diário. A inspeção do PDF renderizado confirmou margens brancas e a ausência de controles interativos na impressão. Os resultados das oito etapas estão em [entregas-1.1.md](entregas-1.1.md).
+
 ## Painel, diagnóstico e redes até 1.1.0 — 13/12/2026
 
 Os [resultados por versão](entregas-1.1.md) cobrem sete portáteis. A 1.1.0 passou em 290 testes de 24 arquivos, com um caso de firmware ignorado, além de TypeScript, build e 45 verificações de desktop em demonstração. Não houve erros de console nem rolagem horizontal global nas 17 combinações de janela e zoom da visão geral, entre 980 × 680 e 3840 × 2160. Os testes incluem troca de contexto de rede, painel somente leitura, persistência de tema, permissões, SQLite em memória e exportação PDF e CSV.

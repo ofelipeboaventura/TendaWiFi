@@ -1,3 +1,5 @@
+import { IncidentCalendar } from './IncidentCalendar';
+import { overlaps } from '../shared/incident-days';
 import { useEffect, useState } from 'react';
 import { incidents, type Diagnosis, type Incident } from '../shared/diagnosis';
 import { decimal, networkStatus } from '../shared/network-status';
@@ -80,18 +82,13 @@ export function Diagnostics({
 }) {
   const data = useDiagnosis(),
     [query, change] = useState<ObservationQuery>({ range: 'today' }),
-    { report } = useObservation(query);
+    { report, error } = useObservation(query);
   const [filter, filterBy] = useState<Incident['kind'] | ''>(''),
     [result, message] = useState(''),
     [q, ask] = useState('');
   const events = (data?.events ?? []).filter(
-    (e) => report && e.end >= report.from && e.start < report.to && (!filter || e.kind === filter),
+    (e) => report && overlaps(e, report.from, report.to) && (!filter || e.kind === filter),
   );
-  const days = new Map<string, number>();
-  for (const e of events) {
-    const d = stamp(e.start).split(',')[0];
-    days.set(d, (days.get(d) ?? 0) + 1);
-  }
   const down = events
     .filter((e) => e.kind === incidents[0] && e.resolved)
     .map((e) => Math.max(0, Math.min(e.end, report!.to) - Math.max(e.start, report!.from)));
@@ -252,6 +249,11 @@ export function Diagnostics({
           </button>
           {result}
         </div>
+        {error && (
+          <div role="alert" className="notice amber">
+            {error}
+          </div>
+        )}
         {report && v ? (
           <>
             <p>
@@ -276,7 +278,7 @@ export function Diagnostics({
             </div>
           </>
         ) : (
-          'Aguardando relatório'
+          !error && 'Aguardando relatório'
         )}
         <h3>Qualidade externa · últimos 15 minutos</h3>
         {ext.map((q, i) => (
@@ -286,16 +288,15 @@ export function Diagnostics({
             <meter value={q.loss ?? 0} max={100} />
           </div>
         ))}
-        <h3>Calendário de registros</h3>
-        <div className="tools">
-          {[...days].slice(0, 31).map(([day, count]) => (
-            <span className="chip" key={day}>
-              {day} · {count}
-            </span>
-          ))}
-          {!events.length && 'Sem incidentes encerrados no filtro.'}
-        </div>
-        <h3>Histórico de incidentes</h3>
+        {report && data && (
+          <IncidentCalendar
+            key={JSON.stringify(query) + filter}
+            events={events}
+            from={report.from}
+            to={report.to}
+          />
+        )}
+        <h3>Histórico de incidentes · {events.length}</h3>
         {!data
           ? 'Histórico indisponível'
           : !events.length

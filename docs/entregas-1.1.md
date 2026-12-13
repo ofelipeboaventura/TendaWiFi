@@ -15,6 +15,7 @@ Encerre a versão anterior em **Sair** na bandeja. Baixe o executável da versã
 | 0.9.0 | Medição de velocidade, franquia e notificações | 286 | 39 |
 | 1.0.0 | Cofre opcional do Windows, bloqueio de sessão e backup protegido | 287 | 40 |
 | 1.1.0 | Redes salvas, predefinições, comparação, QR de visitantes e painel permanente | 290 | 45 |
+| 1.1.1 | Calendário de incidentes, impressão e intervalos de exportação | 293 | 46 |
 
 Em cada rodada, um teste do firmware foi ignorado por ausência do arquivo original. Os testes de desktop usaram os ASARs empacotados com perfil isolado. As seis etapas anteriores à 1.1.0 têm binários próprios e compartilham a referência de código consolidado da 1.1.0. O código-fonte automático dessas tags não reproduz os binários intermediários. Os manifestos estão em [releases.json](releases.json).
 
@@ -22,6 +23,7 @@ Em cada rodada, um teste do firmware foi ignorado por ausência do arquivo origi
 
 - **Visão geral** — Ctrl + K localiza páginas. Personalize ordem, largura e visibilidade de dez cartões. Amplie o gráfico, ajuste o intervalo e compare o cursor de tráfego com o de latência. A privacidade visual oculta parte dos campos na tela. Revise capturas e exportações antes de compartilhar.
 - **Diagnóstico** — O assistente usa regras locais. A nota considera os últimos 15 minutos e exige cobertura de pelo menos 80% e métricas disponíveis que somem 70 pontos de peso. Três falhas e dois retornos confirmam a interrupção e a recuperação da WAN. Lacunas não provam queda. A disponibilidade usa apenas o tempo observado. A qualidade externa exibida no relatório cobre os 15 minutos recentes, mesmo se o período do histórico for maior.
+- **Histórico de quedas** — Selecione o período e o tipo de incidente. O calendário permite abrir os registros de cada dia e navegar entre os meses do filtro. Um incidente que cruza a meia-noite aparece nos dois dias, com uma única entrada na lista do período. O detalhe de um dia mostra até dez registros. O PDF e o CSV usam o período completo do filtro, mesmo com um dia aberto.
 - **Dispositivos e Mesh** — Use nome, categoria, responsável, favoritos e meta para identificar clientes. Compare até quatro dispositivos. Na planta, registre manualmente os pontos de sinal em dBm. Limites de banda do roteador passam por revisão antes da aplicação.
 - **Teste de velocidade** — A medição parte do computador por HTTPS para speed.cloudflare.com. O serviço recebe o IP público e o teste consome dados. As opções de 50 e 250 MB limitam a carga útil, com tráfego adicional de protocolo. Há autorização para o teste manual e autorização separada para o agendamento. A execução diária requer o aplicativo ativo na rede durante os cinco primeiros minutos da hora escolhida, no fuso America/Bahia. A demonstração não realiza essa medição. Não há teste UDP de perda nem certificação de velocidade da operadora.
 - **Franquia e notificações** — Configure o dia de renovação e o volume em GB. O consumo calculado a partir de taxas é uma estimativa e pode divergir da operadora. Os alertas de 50%, 75%, 90% e 100% e as metas por dispositivo não bloqueiam tráfego. Configure horas de silêncio na central.

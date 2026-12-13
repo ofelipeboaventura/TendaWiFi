@@ -45,3 +45,5 @@ O executável tem ícone e informações de produto/versão. Continua sem assina
 ## Etapas consolidadas em 1.1.0
 
 Os portáteis entre 0.5.5 e 1.1.0 foram preparados antes do primeiro commit comum. Suas tags apontam para o commit da 1.1.0. Para verificar uma dessas entregas, use por exemplo `node scripts/github-release.mjs --verify --milestone=0.6.0`. O script valida a referência remota, o manifesto e as notas da consolidação e os quatro arquivos de cada versão. As etapas intermediárias não substituem a indicação de versão mais recente.
+
+Depois da publicação da série até 1.1.1, execute `node scripts/verify-milestones.mjs --remote` para conferir os hashes dos quatro arquivos de cada release, o estado de publicação e a versão indicada como mais recente. O comando requer as evidências locais das oito versões e acesso de leitura ao GitHub.

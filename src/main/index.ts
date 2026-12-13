@@ -7,6 +7,7 @@ import { SessionLock } from './session-lock';
 import { budget, schedule, rules } from './speed';
 import { profileSchema, pointSchema, imageInput, dimensions } from './devices';
 import { open } from 'node:fs/promises';
+import { overlaps } from '../shared/incident-days';
 import { incidents } from '../shared/diagnosis';
 import { LocalData, panelSchema } from './local-data';
 import {
@@ -524,13 +525,11 @@ function registerIPC() {
         throw new AppError('VALIDATION', 'Extensão inválida.');
       const content =
         input.format === 'pdf'
-          ? await mainWindow.webContents.printToPDF({ pageSize: 'A4', printBackground: true })
+          ? await mainWindow.webContents.printToPDF({ pageSize: 'A4', printBackground: false })
           : csv([
               ['Início', 'Fim observado', 'Tipo', 'Resolvido'],
               ...report.events
-                .filter(
-                  (e) => e.end >= input.from && e.start <= input.to && (!input.kind || e.kind === input.kind),
-                )
+                .filter((e) => overlaps(e, input.from, input.to) && (!input.kind || e.kind === input.kind))
                 .map((e) => [
                   new Date(e.start).toISOString(),
                   new Date(e.end).toISOString(),

@@ -4,12 +4,12 @@
 
 Gerenciador local para **Tenda RX27 Pro V1.0 / V16.03.28.20_multi**, com interface própria em português do Brasil. Feito em Electron, React, TypeScript e Zod. O código das telas fica em `src/renderer`; protocolo e validações ficam em `src/main`.
 
-## Entrega local 1.1.0
+## Versão 1.1.1 para Windows x64
 
-Abra o portátil em `release/1.1.0/publish/` ou use `TendaWiFi-1.1.0.exe` na raiz. Confira o hash em `SHA256SUMS.txt`. O pacote é local, sem assinatura de editor. Os sete portáteis de desenvolvimento foram preservados. Prefira a última versão para uso diário.
+Baixe o [portátil 1.1.1](https://github.com/ofelipeboaventura/TendaWiFi/releases/tag/v1.1.1) ou abra `TendaWiFi-1.1.1.exe` na raiz após o empacotamento local. Confira o SHA-256 em `SHA256SUMS.txt`. O executável não tem assinatura de editor. Encerre a versão anterior em **Sair** na bandeja.
 
 - **Ctrl + K** procura páginas. O painel inicial oferece temas, modo compacto, privacidade visual e cartões organizáveis por rede. Amplie o gráfico para sincronizar tráfego e latência.
-- **Diagnóstico** calcula uma nota com cobertura suficiente. Em **Histórico de quedas**, filtre períodos e exporte relatórios locais. Lacunas de coleta não comprovam quedas.
+- **Diagnóstico** calcula uma nota com cobertura suficiente. Em **Histórico de quedas**, consulte o calendário diário, filtre períodos e exporte relatórios locais. Lacunas de coleta não comprovam quedas.
 - **Dispositivos** reúne perfis, comparação, metas e histórico. **Rede Mesh** exibe a árvore e um mapa de pontos registrados manualmente.
 - **Franquia** acompanha o ciclo do plano. No equipamento de referência, volumes derivados das velocidades são estimados. **Notificações** reúne eventos e preferências de silêncio.
 - **Proteção do painel** permite bloquear a sessão e gerenciar o cofre do Windows. Em **Manutenção**, guarde a senha do backup protegido em local separado. Sem ela o arquivo não pode ser recuperado.

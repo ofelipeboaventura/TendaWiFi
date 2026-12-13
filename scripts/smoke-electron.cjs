@@ -4,7 +4,7 @@ const fs=require('node:fs');const path=require('node:path');
 const output=path.resolve(process.env.TENDA_SMOKE_OUTPUT||'artifacts');fs.mkdirSync(output,{recursive:true});
 const packagedAsar=process.argv.includes('--packaged-asar');const packagedVersion=process.argv.find(a=>/^--version=0\.(?:[34]\.0|5\.[01234])$/.test(a))?.slice(10)??require('../package.json').version;
 const profile=path.join(output,packagedAsar?'smoke-asar-profile-'+packagedVersion:'smoke-profile');fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);
-dialog.showSaveDialog=async(_window,options)=>({canceled:false,filePath:path.join(output,options.defaultPath)});
+dialog.showSaveDialog=async(_window,options)=>({canceled:false,filePath:path.join(output,(fs.existsSync(path.join(output,options.defaultPath))?Date.now()+'-':'')+options.defaultPath)});
 const findings={version:packagedVersion,errors:[],checks:[]};
 let historyCalls=0,nextRebootDelay=0,nodeMutation=null;const rebootCalls=[],applyCalls=[],cancelCalls=[];
 const register=ipcMain.handle.bind(ipcMain);ipcMain.handle=(channel,handler)=>register(channel,async(...args)=>{if(channel==='tenda:monitoringHistory')historyCalls++;let delay=0;if(channel==='tenda:prepareAction'&&args[1]?.action==='reboot'){rebootCalls.push(structuredClone(args[1]));delay=nextRebootDelay;nextRebootDelay=0;}if(channel==='tenda:applyChange')applyCalls.push(args[1]?.id);if(channel==='tenda:cancelChange')cancelCalls.push(args[1]?.id);const result=await handler(...args);if(delay)await new Promise(resolve=>setTimeout(resolve,delay));return result;});
@@ -46,6 +46,14 @@ app.on('browser-window-created',(_event,win)=>{
       }
       for(const [page,file] of [['Diagnóstico','diagnosis'],['Histórico de quedas','incidents'],['Teste de velocidade','speed'],['Franquia','allowance'],['Notificações','notifications'],['Proteção do painel','protection'],['Minhas redes','networks']]){await clickText(win,page,'.nav-item');await wait(350);await screenshot(win,file);
        if(file==='incidents'){
+        if(packagedVersion==='1.1.1'||!packagedAsar){
+         await until(()=>evaluate(win,"!!document.querySelector('.calendar-days button:enabled')"))
+         const opened=await evaluate(win,"(()=>{const b=document.querySelector('.calendar-days button:enabled');b.click();return b.getAttribute('aria-label')})()")
+         await until(()=>evaluate(win,"!!document.querySelector('.incident-calendar [role=status]')"))
+         if(!opened.includes('registros'))throw Error('Day lacks an accessible label')
+         await screenshot(win,'calendar')
+         findings.checks.push('incident calendar day details')
+        }
         for(const format of ['pdf','csv']){
          const r=await evaluate(win,"window.tenda.incidentExport({from:Date.now()-86400000,to:Date.now(),format:'"+format+"'})")
          if(!r.ok||!r.data)throw Error('Report export failed '+format)
