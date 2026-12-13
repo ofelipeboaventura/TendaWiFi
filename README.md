@@ -4,15 +4,28 @@
 
 Gerenciador local para **Tenda RX27 Pro V1.0 / V16.03.28.20_multi**, com interface própria em português do Brasil. Feito em Electron, React, TypeScript e Zod. O código das telas fica em `src/renderer`; protocolo e validações ficam em `src/main`.
 
+## Entrega local 1.1.0
+
+Abra o portátil em `release/1.1.0/publish/` ou use `TendaWiFi-1.1.0.exe` na raiz. Confira o hash em `SHA256SUMS.txt`. O pacote é local, sem assinatura de editor. Os sete portáteis de desenvolvimento foram preservados. Prefira a última versão para uso diário.
+
+- **Ctrl + K** procura páginas. O painel inicial oferece temas, modo compacto, privacidade visual e cartões organizáveis por rede. Amplie o gráfico para sincronizar tráfego e latência.
+- **Diagnóstico** calcula uma nota com cobertura suficiente. Em **Histórico de quedas**, filtre períodos e exporte relatórios locais. Lacunas de coleta não comprovam quedas.
+- **Dispositivos** reúne perfis, comparação, metas e histórico. **Rede Mesh** exibe a árvore e um mapa de pontos registrados manualmente.
+- **Franquia** acompanha o ciclo do plano. No equipamento de referência, volumes derivados das velocidades são estimados. **Notificações** reúne eventos e preferências de silêncio.
+- **Proteção do painel** permite bloquear a sessão e gerenciar o cofre do Windows. Em **Manutenção**, guarde a senha do backup protegido em local separado. Sem ela o arquivo não pode ser recuperado.
+- **Minhas redes** cadastra o controlador autenticado, abre o painel permanente e permite gerar códigos de visitantes com senha fornecida pelo usuário. O cadastro de outra rede exige login. Apenas uma rede fica ativa.
+
+Veja [escopo e limites das entregas](docs/entregas-1.1.md) e [testes registrados](docs/validation.md).
+
 ## Usar no Windows
 
-A versão local atual é **0.5.3**, com **Reiniciar nó** nos modais da topologia e da Rede Mesh. Está em `TendaWiFi-0.5.3.exe` e `release/0.5.3/publish/TendaWiFi-0.5.3-win-x64.exe`; não foi publicada no GitHub. A última **[Release publicada é a 0.5.2](https://github.com/ofelipeboaventura/TendaWiFi/releases/tag/v0.5.2)**. Informe o IP local do roteador e a senha de administração. O programa não precisa de Node instalado nem de privilégios administrativos. **Explorar demonstração** abre um simulador inteiramente local, identificado em todas as telas.
+A versão local está indicada no [manifesto de distribuição](docs/release.json). Os portáteis locais têm versão e hash próprios. Informe o IP local do roteador e a senha de administração. O programa não precisa de Node instalado nem de privilégios administrativos. **Explorar demonstração** abre um simulador inteiramente local, identificado em todas as telas.
 
 A atualização silenciosa usa um coletor central com cadência-alvo de uma rodada por segundo, inclusive com a janela oculta. Consultas não se sobrepõem; falhas usam espera progressiva de 2/5/15 segundos. Fechar a janela mantém a coleta na bandeja; para encerrar, use **Sair** no menu da bandeja.
 
 **Monitoramento 0.5.0** inclui consumo por calendário, inventário com perfil por dispositivo, qualidade DNS/ICMP, Wi-Fi/Mesh, relatórios, heatmap e widgets organizáveis. Volumes distinguem contadores de estimativas e informam cobertura e lacunas. A retenção usa detalhes por minuto durante 30 dias, hora durante 90 dias e dia durante 24 meses, dentro de 512 MiB. CPU/memória usam o diagnóstico do roteador a cada 5 minutos. Projeções e anomalias aguardam histórico suficiente. A demonstração é sintética e não preenche datas passadas. Consulte [as três entregas e suas métricas](docs/observability.md).
 
-As entregas progressivas 0.3.0 (consumo/inventário), 0.4.0 (qualidade/Wi-Fi/Mesh) e 0.5.0 (central completa) foram preservadas em `release/archive`. As pastas `release/0.5.1/publish` e `release/0.5.2/publish` conservam as publicações anteriores; `release/0.5.3/publish` contém a distribuição local nova. Os portáteis anteriores foram preservados. Use a mais recente para continuar um histórico já atualizado. Antes de abrir outra versão, use **Sair** na bandeja da anterior. Inicialização com Windows é opcional, desativada por padrão e utiliza o executável portátil original.
+As entregas progressivas 0.3.0 (consumo/inventário), 0.4.0 (qualidade/Wi-Fi/Mesh) e 0.5.0 (central completa) foram preservadas em `release/archive`. As pastas `release/0.5.1/publish` e `release/0.5.2/publish` conservam as publicações anteriores; `release/0.5.3/publish` preserva uma distribuição local anterior. Os portáteis anteriores foram preservados. Use a mais recente para continuar um histórico já atualizado. Antes de abrir outra versão, use **Sair** na bandeja da anterior. Inicialização com Windows é opcional, desativada por padrão e utiliza o executável portátil original.
 
 **Reiniciar nó** abre uma revisão com nome, identificação e papel do equipamento. Somente o destino confirmado recebe o comando; os clientes e nós dependentes desse caminho podem perder conexão temporariamente. Reiniciar o principal pode interromper toda a rede. Nós offline ou indisponíveis não permitem a ação. Fechar/cancelar a revisão não envia a reinicialização.
 
@@ -22,7 +35,11 @@ O programa consulta o equipamento somente após o login. Nenhuma configuração 
 
 ### Login automático opcional
 
-Preencha `.env.local` na raiz do projeto (desenvolvimento) ou ao lado do `.exe` portátil:
+A opção de lembrar a senha usa a conta do Windows. A confirmação nativa avisa que o aplicativo tentará entrar ao iniciar. A proteção não impede acesso por outros programas executados na mesma conta. Ative apenas em rede confiável. Uma credencial automática pode ficar ativa por vez. Um cofre indisponível exige login manual.
+
+Para migrar do arquivo legado, entre na rede e abra **Proteção do painel**. Confirme sua senha e ative o cofre. O programa preserva o arquivo privado. Remover o login automático grava o estado desativado, impedindo que o arquivo antigo volte a ser usado inadvertidamente. A variável de processo `TENDA_AUTO_LOGIN=false` desativa a tentativa automática, inclusive nos testes.
+
+Se ainda optar pela configuração legada sem cofre, preencha `.env.local` na raiz do projeto (desenvolvimento) ou ao lado do `.exe` portátil:
 
 ```dotenv
 TENDA_ROUTER_HOST=192.168.0.1

@@ -14,7 +14,7 @@ O processo principal mantém uma lista fechada de recursos e schemas Zod estrito
 |---|---|---|---|
 | Wi-Fi nas três bandas | `wifiBasicCfg` | `wifi.js`, `chunk-common.js` | SSID de 2,4 GHz até 29 bytes UTF-8 e demais bandas até 32; senha ASCII de 8–63 caracteres nas redes protegidas; unificação exclusiva entre duas ou três bandas; WPA3 em 6 GHz. |
 | Canais e largura | `wifiAdvCfg` | `wifiAdvance.js` | Canal numérico somente quando presente na lista retornada para banda/largura; preserva domínio regulatório. |
-| Visitantes | `wifiGuest` | `wifiGuest.js` | Nomes diferentes da rede principal; validade de 4h, 8h ou permanente; limite de velocidade aplicado ?s duas dire??es, como no painel original. O controle de exigir senha ? derivado de guestPwd e n?o ? enviado como campo do firmware. |
+| Visitantes | `wifiGuest` | `wifiGuest.js` | Nomes diferentes da rede principal; validade de 4h, 8h ou permanente; limite de velocidade aplicado às duas direções, como no painel original. O controle de exigir senha é derivado de guestPwd e não é enviado como campo do firmware. |
 | Agenda Wi-Fi | `wifiTime` | `devices.js` | Período `HH:MM-HH:MM`; dias 1–7 transformados no bitmap de sete posições do firmware. |
 | LEDs | `ledCfg` | `led.js` | Ligado, desligado ou agenda. |
 | Botão Mesh | `meshBtn` | `wifiMesh.js` | Ativação do botão físico. |

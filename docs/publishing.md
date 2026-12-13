@@ -41,3 +41,7 @@ node scripts/github-release.mjs --verify
 O publisher exige `main` limpa, commit remoto e tag iguais ao HEAD, quatro assets conhecidos, tamanho/checksum corretos e destino fixo `ofelipeboaventura/TendaWiFi`. Autenticação vem do credential helper do Git, em memória; não entra em arquivos, argumentos ou logs. Requisições autenticadas aceitam somente `api.github.com`/`uploads.github.com`, sem redirecionamento. O upload é feito primeiro em rascunho; só publica após conferir o digest remoto dos quatro assets. Reexecuções reutilizam assets idênticos e recusam divergências. Assets publicados nunca são substituídos automaticamente.
 
 O executável tem ícone e informações de produto/versão. Continua sem assinatura de editor: `signExecutable: false` preserva a edição de recursos do [electron-builder](https://www.electron.build/v26/docs/win/). A publicação segue a [API oficial de Releases](https://docs.github.com/en/rest/releases/releases) e a [API de assets](https://docs.github.com/en/rest/releases/assets).
+
+## Etapas consolidadas em 1.1.0
+
+Os portáteis entre 0.5.5 e 1.1.0 foram preparados antes do primeiro commit comum. Suas tags apontam para o commit da 1.1.0. Para verificar uma dessas entregas, use por exemplo `node scripts/github-release.mjs --verify --milestone=0.6.0`. O script valida a referência remota, o manifesto e as notas da consolidação e os quatro arquivos de cada versão. As etapas intermediárias não substituem a indicação de versão mais recente.

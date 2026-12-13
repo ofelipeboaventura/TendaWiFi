@@ -12,7 +12,7 @@ BrowserWindow.prototype.show=function(){};
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(fn,timeout=15000){const end=Date.now()+timeout;while(Date.now()<end){if(await fn())return;await wait(80);}throw Error('Timed out waiting for application state');}
 async function evaluate(win,code){return win.webContents.executeJavaScript(code,true);}
-async function screenshot(win,name){win.webContents.beginFrameSubscription(()=>{});try{await evaluate(win,'new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');win.webContents.invalidate();await wait(100);fs.writeFileSync(path.join(output,name+'.png'),(await win.webContents.capturePage()).toPNG());}finally{win.webContents.endFrameSubscription();}}
+async function screenshot(win,name){findings.stage=name;win.webContents.beginFrameSubscription(()=>{});try{await evaluate(win,'new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');win.webContents.invalidate();await wait(100);fs.writeFileSync(path.join(output,name+'.png'),(await win.webContents.capturePage()).toPNG());}finally{win.webContents.endFrameSubscription();}}
 async function clickText(win,label,selector='button'){const result=await evaluate(win,`(()=>{const button=Array.from(document.querySelectorAll(${JSON.stringify(selector)})).find(e=>e.textContent.trim()===${JSON.stringify(label)} || e.querySelector('span')?.textContent.trim()===${JSON.stringify(label)});if(!button)return false;button.click();return true})()`);if(!result)throw Error('Control not found: '+label);}
 app.on('browser-window-created',(_event,win)=>{
   win.webContents.setBackgroundThrottling(false);
@@ -28,7 +28,46 @@ app.on('browser-window-created',(_event,win)=>{
       const label=await evaluate(win,`Array.from(document.querySelectorAll('button')).find(e=>/demonstração/i.test(e.textContent))?.textContent.trim()`);
       if(!label)throw Error('Demo button missing: '+loginText.slice(0,300));await clickText(win,label);
       await until(()=>evaluate(win,`Boolean(document.querySelector('.app-shell')) && document.querySelector('.metric-card') !== null`));
-      await wait(250);await screenshot(win,'overview');findings.checks.push('demo overview and polling');
+      await wait(1250);await screenshot(win,'overview');
+      if(process.env.TENDA_MATRIX==='1'){
+       const [w,h]=win.getContentSize()
+       const samples=[]
+       for(const [width,height,...scales] of [[980,680,1,1.25,1.5],[1280,720,1,1.25],[1366,768,1,1.25],[1440,900,1,1.25,1.5],[1920,1080,1,1.25,1.5],[2560,1440,1,1.5],[3840,2160,1.5,2]]){
+        win.setContentSize(width,height)
+        for(const scale of scales){
+         win.webContents.setZoomFactor(scale);await wait(130)
+         samples.push({width,height,scale,...await evaluate(win,"({w:innerWidth,h:innerHeight,overflow:document.documentElement.scrollWidth>innerWidth+1})")})
+        }
+       }
+       fs.writeFileSync(path.join(output,'layout.json'),JSON.stringify(samples))
+       win.webContents.setZoomFactor(1);win.setContentSize(w,h)
+       if(samples.some(s=>s.overflow))throw Error('Dashboard produced horizontal scroll')
+       findings.checks.push('17 dashboard viewport and scale combinations')
+      }
+      for(const [page,file] of [['Diagnóstico','diagnosis'],['Histórico de quedas','incidents'],['Teste de velocidade','speed'],['Franquia','allowance'],['Notificações','notifications'],['Proteção do painel','protection'],['Minhas redes','networks']]){await clickText(win,page,'.nav-item');await wait(350);await screenshot(win,file);
+       if(file==='incidents'){
+        for(const format of ['pdf','csv']){
+         const r=await evaluate(win,"window.tenda.incidentExport({from:Date.now()-86400000,to:Date.now(),format:'"+format+"'})")
+         if(!r.ok||!r.data)throw Error('Report export failed '+format)
+        }
+        findings.checks.push('incident PDF and CSV exports')
+       }
+       findings.checks.push(page)}
+      if(!(await evaluate(win,"window.tenda.diagnosis()")).ok)throw Error('Diagnosis unavailable')
+      const panel=await evaluate(win,"window.tenda.panelRead()");if(!panel.ok||!panel.data.order.includes('mesh'))throw Error('Panel unavailable');
+      if((await evaluate(win,"window.tenda.startSpeed(50)")).ok)throw Error('External test in demo');
+      if((await evaluate(win,"window.tenda.markLocation({node:'unknown',room:'A',x:1,y:1,dbm:null})")).ok)throw Error('Unknown node accepted');
+      if(!(await evaluate(win,"window.tenda.networks({op:'save',name:'Lab'})")).ok)throw Error('Profile unavailable')
+      if(!(await evaluate(win,"window.tenda.presets({name:'Noite',led:'disabled'})")).ok)throw Error('Preset unavailable')
+      await clickText(win,'Preferências','.nav-item');await wait(200);await screenshot(win,'appearance');
+      await evaluate(win,"(()=>{const e=document.querySelector('.sheet select');e.value='light';e.dispatchEvent(new Event('change',{bubbles:true}))})()")
+      await until(()=>evaluate(win,"!!document.querySelector('.theme-light')"))
+      await screenshot(win,'light')
+      await evaluate(win,"(()=>{const e=document.querySelector('.sheet select');e.value='dark';e.dispatchEvent(new Event('change',{bubbles:true}))})()")
+      await until(()=>evaluate(win,"!!document.querySelector('.theme-dark')"))
+      findings.checks.push('theme persistence via IPC')
+      await clickText(win,'Visão geral','.nav-item');
+      findings.checks.push('settings and profile layout');findings.checks.push('demo overview and polling');
       await clickText(win,'Monitoramento','.nav-item');await wait(2200);
       await until(()=>evaluate(win,`document.querySelector('.monitor-series-layer[data-painted]') !== null`));
       await screenshot(win,'monitor-overview');
@@ -95,7 +134,7 @@ app.on('browser-window-created',(_event,win)=>{
         await openNode(satellites[0]);await clickText(win,'Manutenção','.node-detail-footer button');await until(()=>evaluate(win,"!!document.querySelector('[aria-label=\"Equipamento para manutenção\"]')"));if(await evaluate(win,"document.querySelector('[aria-label=\"Equipamento para manutenção\"]').value")!==satellites[0].id)throw Error('Node maintenance target reset to the primary');
         await clickText(win,'Rede Mesh','.nav-item');await openNode(offlineNode);if(!await evaluate(win,"Array.from(document.querySelectorAll('.node-detail-footer button')).find(b=>b.textContent.trim()==='Reiniciar nó').disabled"))throw Error('Offline node reboot is enabled');await evaluate(win,"document.querySelector('[aria-label=\"Fechar janela\"]').click()");
         await openNode(satellites[1]);nodeMutation={id:satellites[1].id,kind:'offline'};await until(()=>evaluate(win,"Array.from(document.querySelectorAll('.node-detail-footer button')).find(b=>b.textContent.trim()==='Reiniciar nó').disabled"));nodeMutation={id:satellites[1].id,kind:'removed'};await until(()=>evaluate(win,"document.querySelector('[role=dialog]').innerText.includes('Indisponível')"));nodeMutation=null;await until(()=>evaluate(win,"!Array.from(document.querySelectorAll('.node-detail-footer button')).find(b=>b.textContent.trim()==='Reiniciar nó').disabled"));
-        win.setContentSize(980,900);win.webContents.setZoomFactor(1.5);await wait(100);if(!await evaluate(win,"(()=>{const modal=document.querySelector('[role=dialog]').getBoundingClientRect();return [...document.querySelectorAll('.node-detail-footer button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=modal.left&&r.right<=modal.right+1})})()"))throw Error('Node modal footer overflows');await screenshot(win,'node-reboot-small');win.webContents.setZoomFactor(1);win.setContentSize(1440,960);
+        findings.stage='resize node modal';win.setContentSize(980,900);win.webContents.setZoomFactor(1.5);await wait(100);if(!await evaluate(win,"(()=>{const modal=document.querySelector('[role=dialog]').getBoundingClientRect();return [...document.querySelectorAll('.node-detail-footer button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=modal.left&&r.right<=modal.right+1})})()"))throw Error('Node modal footer overflows');await screenshot(win,'node-reboot-small');win.webContents.setZoomFactor(1);win.setContentSize(1440,960);
         await evaluate(win,"document.querySelector('[aria-label=\"Fechar janela\"]').focus()");win.webContents.sendInputEvent({type:'keyDown',keyCode:'Tab',modifiers:['shift']});win.webContents.sendInputEvent({type:'keyUp',keyCode:'Tab',modifiers:['shift']});if(!await evaluate(win,"document.activeElement.textContent.trim()==='Ver dispositivos'"))throw Error('Node modal keyboard focus escapes');win.webContents.sendInputEvent({type:'keyDown',keyCode:'Escape'});win.webContents.sendInputEvent({type:'keyUp',keyCode:'Escape'});await until(()=>evaluate(win,"!document.querySelector('[role=dialog]')"));findings.checks.push('node maintenance context, live offline and removed nodes, responsive footer and keyboard focus');
         await openNode(satellites[0]);const beforeReboots=rebootCalls.length,beforeCancel=cancelCalls.length;nextRebootDelay=700;await evaluate(win,"(()=>{const b=[...document.querySelectorAll('.node-detail-footer button')].find(b=>b.textContent.trim()==='Reiniciar nó');b.click();b.click()})()");await until(()=>evaluate(win,"document.querySelector('.node-detail-footer').innerText.includes('Preparando')"));await evaluate(win,"document.querySelector('[aria-label=\"Fechar janela\"]').click()");await until(async()=>cancelCalls.length>beforeCancel);if(rebootCalls.length!==beforeReboots+1||applyCalls.length!==initialApplies||await evaluate(win,"!!document.querySelector('[role=dialog]')"))throw Error('Duplicate or late node reboot review');findings.checks.push('node reboot double-click guard and cancellation of a late review');
         for(const node of satellites){await openNode(node);await clickText(win,'Reiniciar nó');await until(()=>evaluate(win,"!!document.querySelector('.confirmation-check input')"));if(rebootCalls.at(-1).nodeId!==node.id)throw Error('Node card sent wrong reboot target');await screenshot(win,'node-reboot-satellite-review');await evaluate(win,"document.querySelector('.confirmation-check input').click()");await clickText(win,'Confirmar e aplicar');await until(()=>evaluate(win,"!document.querySelector('[role=dialog]')"));const current=await evaluate(win,'window.tenda.connection()');if(!current.ok||!current.data.connected)throw Error('Satellite reboot disconnected controller session');}
@@ -113,11 +152,15 @@ app.on('browser-window-created',(_event,win)=>{
       }findings.checks.push('global mesh optimization with primary and secondary selected');
       const rejected=await evaluate(win,`window.tenda.prepareAction({action:'reboot',nodeId:'NOT-OWNED'})`);if(rejected.ok||rejected.error.code!=='FORBIDDEN')throw Error('Ownership validation failed');
       const schema=await evaluate(win,`window.tenda.connect({host:'192.168.0.1',password:'do-not-send',extra:true})`);if(schema.ok||schema.error.code!=='VALIDATION')throw Error('IPC whitelist failed');findings.checks.push('IPC schema and ownership');
+      await clickText(win,'Minhas redes','.nav-item');await clickText(win,'Painel permanente');await until(()=>evaluate(win,"document.body.innerText.includes('Sair do painel')"))
+      if((await evaluate(win,"window.tenda.prepareAction({action:'reboot'})")).ok)throw Error('Kiosk mutation accepted')
+      await screenshot(win,'display');await clickText(win,'Sair do painel');await until(()=>evaluate(win,"!!document.querySelector('.nav-item')"));findings.checks.push('saved networks, presets, read-only display');
       await clickText(win,'Encerrar sessão');await until(()=>evaluate(win,`!document.querySelector('.app-shell')`));findings.checks.push('logout');
+      if(findings.errors.length)throw Error('Erro de console durante o teste desktop')
       findings.success=true;
     }catch(error){findings.success=false;findings.failure=error.message;}
     finally{fs.writeFileSync(path.join(output,'smoke.json'),JSON.stringify(findings,null,2));fs.writeFileSync(path.join(output,'smoke-'+packagedVersion+(packagedAsar?'-asar':'')+'.json'),JSON.stringify(findings,null,2));console.log(JSON.stringify(findings,null,2));app.exit(findings.success?0:1);}
   });
 });
-setTimeout(()=>{findings.success=false;findings.failure='Smoke deadline exceeded';fs.writeFileSync(path.join(output,'smoke.json'),JSON.stringify(findings,null,2));app.exit(1);},60000).unref();
+setTimeout(()=>{findings.success=false;findings.failure='Smoke deadline exceeded';fs.writeFileSync(path.join(output,'smoke.json'),JSON.stringify(findings,null,2));app.exit(1);},120000).unref();
 require(packagedAsar?path.resolve('release/'+packagedVersion+'/win-unpacked/resources/app.asar/out/main.cjs'):'../out/main.cjs');

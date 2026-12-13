@@ -1,5 +1,11 @@
 # Validação das versões
 
+## Painel, diagnóstico e redes até 1.1.0 — 13/12/2026
+
+Os [resultados por versão](entregas-1.1.md) cobrem sete portáteis. A 1.1.0 passou em 290 testes de 24 arquivos, com um caso de firmware ignorado, além de TypeScript, build e 45 verificações de desktop em demonstração. Não houve erros de console nem rolagem horizontal global nas 17 combinações de janela e zoom da visão geral, entre 980 × 680 e 3840 × 2160. Os testes incluem troca de contexto de rede, painel somente leitura, persistência de tema, permissões, SQLite em memória e exportação PDF e CSV.
+
+O benchmark sintético de 900 amostras registrou 56,7 desenhos por segundo e percentil 95 de 0,2 ms por desenho. O resultado é específico desta máquina. Foram conferidos hashes das três cópias de cada executável, conteúdo dos ASARs e fuses do Electron. O roteador real ficou fora da validação.
+
 ## Cobertura, retenção e confirmação de escrita 0.5.4 — local, 04/12/2026
 
 - **277 testes aprovados e 1 ignorado em 16 arquivos**; TypeScript e build de produção aprovados. Foram adicionados cenários para duração coberta pelas amostras, lacunas dentro do mesmo minuto, limpeza do histórico limitada ao roteador conectado, reinício de época e confirmação explícita de alterações que podem desconectar a rede.

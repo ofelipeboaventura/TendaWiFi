@@ -1,9 +1,9 @@
 {
-  "version": "0.5.4",
-  "file": "TendaWiFi-0.5.4.exe",
-  "asset": "TendaWiFi-0.5.4-win-x64.exe",
-  "directory": "release/0.5.4/publish",
-  "bytes": 110688007,
-  "sha256": "12cc4a1d39a984b244cb18420bacad87259bbcd7c4aefba6be6c6c38e44e9637",
+  "version": "1.1.0",
+  "file": "TendaWiFi-1.1.0.exe",
+  "asset": "TendaWiFi-1.1.0-win-x64.exe",
+  "directory": "release/1.1.0/publish",
+  "bytes": 110762055,
+  "sha256": "06b97044035816d0cdbfe3e7f7741f24bdd59b7d8188b1ea7613e42eee155940",
   "signed": false
 }
